@@ -1,3 +1,51 @@
+/* INPUT: Reads `hall_sensor_triggered` and `uart_command_ready`.
+ * OUTPUT: Calls `set_leds()` with data from sequences.
+ * MODIFIES: The overall system state (e.g., current active pattern).
+ * ====================================================================== */
+#include "hall_sensor.h"
+#include "uart.h"
+#include "led_driver.h"
+#include "sequences.h"
+//
+int current_sequence_index = 0;
+//
+int main() {
+//     // 1. Setup everything
+    init_hall_sensor();
+    init_uart();
+    init_leds();
+//     
+//     // 2. Enable Global Interrupts so ISRs can run
+    sei(); 
+//
+//     // 3. The Main Loop
+    while (1) {
+//         
+//         // Check if Bluetooth sent a new command to change display but could maybe be toggled off if it slows it down 
+        if (uart_command_ready == true) {
+            uart_command_ready = false; // Reset flag immediately
+//             
+            char cmd = get_latest_command();
+            if (cmd == 'A') {
+                // Change to a different LED pattern array
+            }
+        }
+//
+        // Check if the wheel/magnet completed a rotation
+        if (hall_sensor_triggered == true) {
+            hall_sensor_triggered = false; // Reset flag immediately
+            
+//             // Fetch the next 16-bit frame from sequences array
+            uint16_t next_frame = my_led_animation[current_sequence_index];
+//             
+            // Send it to the MBI5024 driver
+            set_leds(next_frame);
+//             
+            // Advance the index for the next rotation
+            current_sequence_index++;
+//         }
+//     }
+// }
 #include <util/delay.h>
 #include <avr/interrupt.h>
 #include <avr/io.h> 
