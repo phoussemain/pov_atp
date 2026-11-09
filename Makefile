@@ -1,16 +1,16 @@
 FIRMWARE := uart_clock
-SOURCES := ${FIRMWARE}/main.c
+SOURCES :=  main.c
 
-all: ${FIRMWARE}/firmware.bin 
+all:  firmware.bin 
 
-${FIRMWARE}/firmware.bin: ${FIRMWARE}/firmware.elf 
+ firmware.bin:  firmware.elf 
 	avr-objcopy -O binary $< $@
 
-${FIRMWARE}/firmware.elf: ${SOURCES}
+ firmware.elf: ${SOURCES}
 	avr-gcc -DF_CPU=13000000 -mmcu=atmega328p -Os -o $@ ${SOURCES}
 
 clean: 
-	rm ${FIRMWARE}/firmware.bin ${FIRMWARE}/firmware.elf
+	rm  firmware.bin  firmware.elf
 
-install: ${FIRMWARE}/firmware.bin
+install:  firmware.bin
 	avrdude -p atmega328p -c usbasp -P usb -U flash:w:$<   
