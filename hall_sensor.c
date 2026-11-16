@@ -48,3 +48,10 @@ ISR(INT0_vect)
     // 3. Set the flag for the main loop
     hall_sensor_triggered = true;
 }
+
+void init_timer1(void)
+{
+    // Configure Timer1 in Normal Mode with a 256 Prescaler
+    TCCR1A = 0;
+    TCCR1B = (1 << CS12); 
+}
