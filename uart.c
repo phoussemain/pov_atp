@@ -31,3 +31,73 @@ char get_latest_command() {
 //     Pull the completed string out of the ring_buffer.
 //     Return it to main.c.
 }
+
+
+
+void USART_Init(unsigned int ubrr)
+{
+    /*Set baud rate */
+    UBRR0H = (unsigned char)(ubrr>>8);
+    UBRR0L = (unsigned char)ubrr;
+    //NO DOUBLE SPEED
+    UCSR0A &= ~(1<<1);
+    /* Enable receiver and transmitter */
+    UCSR0B = (1<<RXEN0)|(1<<TXEN0);
+    /* Set frame format: 8data, 2stop bit */
+    UCSR0C = (0b011<<UCSZ00);
+}
+
+void USART_Transmit(unsigned char data)
+{
+    /* Wait for empty transmit buffer */
+    while (!(UCSR0A & (1<<UDRE0)));
+    /* Put data into buffer, sends the data */
+    UDR0 = data;
+}
+
+void uart_send_string(unsigned char* message)
+{
+    uint8_t i = 0;
+    while (1){  
+        if (message[i] == 0)
+        {
+            break; 
+        }
+        USART_Transmit(message[i]);
+        i++ ;
+    }
+}
+
+unsigned char uart_receive_byte(void)
+{
+    /* Wait for data to be received */
+    while (!(UCSR0A & (1 << RXC0))); // on attend jusqu'a qu'un signal arrive, propriéte du '!'
+    
+    /* Get and return received data from buffer */
+    return UDR0;
+}
+bool uart_receive_string(char *buffer, uint8_t max_length)
+{
+    uint8_t i =0;
+    char c;
+
+    while (i < max_length - 1)
+    {
+        c = uart_receive_byte();  // Read single byte
+
+        // Stop receiving if Enter key (\r or \n) is pressed
+        if (c == '\r' || c == '\n')
+        {
+            buffer[i] = '\0';  // Null-terminate the string
+            return true;
+        }
+
+        buffer[i] = c;  // Store character in buffer
+        i++;
+    }
+
+    buffer[i] = '\0';  // Null-terminate the string
+    return false ;
+}
+
+

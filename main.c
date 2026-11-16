@@ -6,6 +6,15 @@
 #include "uart.h"
 #include "led_driver.h"
 #include "sequences.h"
+
+#include <util/delay.h>
+#include <avr/interrupt.h>
+#include <avr/io.h> 
+#include <stdbool.h>
+#define F_CPU 13000000UL
+#define BAUD 38400 //9600
+#define MYUBRR ((F_CPU / (16UL * BAUD)) - 1)
+
 //
 int current_sequence_index = 0;
 //
@@ -14,45 +23,38 @@ int main() {
     init_hall_sensor();
     init_uart();
     init_leds();
+    init_timer1();
 //     
 //     // 2. Enable Global Interrupts so ISRs can run
     sei(); 
 //
 //     // 3. The Main Loop
     while (1) {
-//         
-//         // Check if Bluetooth sent a new command to change display but could maybe be toggled off if it slows it down 
-        if (uart_command_ready == true) {
-            uart_command_ready = false; // Reset flag immediately
-//             
-            char cmd = get_latest_command();
-            if (cmd == 'A') {
-                // Change to a different LED pattern array
+//   while (1) 
+    {
+        if (hall_sensor_triggered) 
+        {
+            hall_sensor_triggered = false;
+            
+            // Calculate how many timer ticks equal 1/60th of a circle
+            uint16_t slice_duration = full_rotation_ticks / 60;
+
+            // Loop through all 60 positions of the clock face
+            for (int position = 0; position < 60; position++) 
+            {
+                // 1. Determine what LEDs should be on for this specific slice
+                uint16_t led_pattern = calculate_clock_hands(position);
+                
+                // 2. Send to MBI5024
+                set_leds(led_pattern);
+                
+                // 3. Wait exactly 'slice_duration' before drawing the next slice
+                // (In a final version, this wait is also done using a timer, not a delay)
+                wait_for_timer_ticks(slice_duration); 
             }
         }
-//
-        // Check if the wheel/magnet completed a rotation
-        if (hall_sensor_triggered == true) {
-            hall_sensor_triggered = false; // Reset flag immediately
-            
-//             // Fetch the next 16-bit frame from sequences array
-            uint16_t next_frame = my_led_animation[current_sequence_index];
-//             
-            // Send it to the MBI5024 driver
-            set_leds(next_frame);
-//             
-            // Advance the index for the next rotation
-            current_sequence_index++;
-//         }
-//     }
-// }
-#include <util/delay.h>
-#include <avr/interrupt.h>
-#include <avr/io.h> 
-#include <stdbool.h>
-#define F_CPU 13000000UL
-#define BAUD 38400 //9600
-#define MYUBRR ((F_CPU / (16UL * BAUD)) - 1)
+    }
+}
 
 void USART_Init(unsigned int ubrr)
 {
@@ -132,11 +134,11 @@ int blink(void)
         _delay_ms(2000); // Délai (temps en millisecondes)
     }
 }
-
+/*
 void main(void)
 {
     USART_Init(MYUBRR);
-    // blink();
+    init_timer1();
 
     unsigned char *message = "bonjour" ;
     uart_send_string(message);
@@ -169,3 +171,4 @@ void main(void)
         }
 
 }
+        */

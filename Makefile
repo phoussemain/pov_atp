@@ -1,5 +1,5 @@
 FIRMWARE := uart_clock
-SOURCES :=  led_driver.c
+SOURCES := test_interupt.c led_driver.c hall_sensor.c
 
 all:  firmware.bin 
 
@@ -7,7 +7,7 @@ all:  firmware.bin
 	avr-objcopy -O binary $< $@
 
  firmware.elf: ${SOURCES}
-	avr-gcc -DF_CPU=13000000UL -mmcu=atmega328p -Os -o $@ ${SOURCES}
+	avr-gcc -DF_CPU=13000000UL -mmcu=atmega328p -Os -o $@ $(SOURCES)
 
 clean: 
 	rm  firmware.bin  firmware.elf
