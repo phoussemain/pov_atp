@@ -26,8 +26,8 @@ int main(void)
             // Turn ALL LEDs ON
             set_leds(0xFFFF); 
 
-            // Keep LEDs on for 500ms so you can actually see them flash
-            _delay_ms(500); 
+            // Keep LEDs on for 50ms so you can actually see them flash
+            _delay_ms(50); 
 
             // Turn LEDs back OFF, waiting for the next magnet pass
             set_leds(0x0000); 

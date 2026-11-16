@@ -9,47 +9,47 @@
  * OUTPUT: SPI-like bit-banging on PB3 (SDI), PB5 (CLK), PC1 (/OE), PC2 (LE).
  * MODIFIES: Hardware PORTB and PORTC output states.
  * ====================================================================== */
-void init_leds() {
-//     Set PB3, PB5, PC1, PC2 as outputs via DDR registers.
-//     Pull PC1 (/OE) LOW to enable the display.
 
-    // Set PB3 (Data) and PB5 (Clock) as outputs
-    DDRB |= (1 << PB3) | (1 << PB5);
+void init_leds(void) 
+{
+    // 1. Configure Hardware SPI Pins
+    // PB3 (MOSI/Data) and PB5 (SCK/Clock) MUST be outputs for SPI Master mode.
+    // PB2 (SS) must also be set as an output. Even though we don't use it, 
+    // if PB2 is an input and goes LOW, it crashes the SPI Master mode.
+    DDRB |= (1 << PB3) | (1 << PB5) | (1 << PB2);
     
-    // Set PC1 (/OE) and PC2 (Latch) as outputs
+    // 2. Configure Latch (PC2) and /OE (PC1)
     DDRC |= (1 << PC1) | (1 << PC2);
 
-    // Pull PC1 (/OE) LOW to enable the display (MBI5024 Output Enable is active-LOW)
+    // 3. Enable Hardware SPI
+    // SPE = SPI Enable
+    // MSTR = Master Mode
+    // By default, this runs at F_CPU / 4 (3.25 MHz on your 13 MHz board)
+    SPCR = (1 << SPE) | (1 << MSTR);
+
+    // 4. Enable Display (Pull /OE active-LOW)
     PORTC &= ~(1 << PC1);
 }
-//
-void set_leds(uint16_t pattern) {
-//     Loop 16 times:
-//         Set PB3 to the current bit (1 or 0).
-//         Pulse PB5 (Clock) HIGH then LOW.
-//     Pulse PC2 (Latch) HIGH then LOW to display.
 
-    // Loop 16 times, starting from the Most Significant Bit (bit 15) down to bit 0
-    for (int i = 15; i >= 0; i--) 
-    {
-        // 1. Set PB3 to the current bit (1 or 0)
-        if (pattern & (1 << i)) {
-            PORTB |= (1 << PB3);  // Set Data HIGH
-        } else {
-            PORTB &= ~(1 << PB3); // Set Data LOW
-        }
+void set_leds(uint16_t pattern) 
+{
+    // The ATmega SPI only sends 8 bits at a time. 
+    // We must split our 16-bit pattern into two 8-bit bytes.
+    uint8_t high_byte = (pattern >> 8);   // Get the top 8 bits
+    uint8_t low_byte  = (pattern & 0xFF); // Get the bottom 8 bits
 
-        // 2. Pulse PB5 (Clock) HIGH then LOW to shift the bit in
-        PORTB |= (1 << PB5);
-        PORTB &= ~(1 << PB5);
-    }
+    // 1. Send the High Byte
+    SPDR = high_byte;                     // Drop byte into the SPI hardware
+    while (!(SPSR & (1 << SPIF)));        // Wait for the SPI Interrupt Flag (Done)
 
-    // 3. Pulse PC2 (Latch) HIGH then LOW to display the shifted 16 bits on the LEDs
+    // 2. Send the Low Byte
+    SPDR = low_byte;                      // Drop byte into the SPI hardware
+    while (!(SPSR & (1 << SPIF)));        // Wait for the SPI Interrupt Flag (Done)
+
+    // 3. Pulse PC2 (Latch) HIGH then LOW to display the bits
     PORTC |= (1 << PC2);
     PORTC &= ~(1 << PC2);
 }
-
-
 
 
 

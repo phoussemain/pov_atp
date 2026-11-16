@@ -55,6 +55,7 @@ int main() {
         }
     }
 }
+}
 
 void USART_Init(unsigned int ubrr)
 {
@@ -134,6 +135,7 @@ int blink(void)
         _delay_ms(2000); // Délai (temps en millisecondes)
     }
 }
+
 /*
 void main(void)
 {

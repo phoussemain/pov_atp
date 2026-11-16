@@ -6,6 +6,8 @@ sei(); // Active les interruptions globalement . Set Enable Interrupt
 cli(); // Désactive les interruptions globalement . Clear Interrupt 
 
 
+
+
 /* INPUT: Serial bits on PD0 (RXD).
  * OUTPUT: Serial bits on PD1 (TXD) if acknowledging commands.
  * MODIFIES: The internal ring buffer array and `uart_command_ready` flag.
